@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import axios, { AxiosError } from 'axios';
 import { useRouter } from 'next/navigation';
-import { Edit3, Lock, LogOut, Mail, Plus, Save, Send, Trash2 } from 'lucide-react';
+import { BarChart3, Edit3, Lock, LogOut, Mail, Plus, RefreshCw, Save, Send, Trash2 } from 'lucide-react';
 import { ContactInquiry, ProfileData, ProjectCategory, ProjectItem } from '@/types/portfolio';
 
 interface AdminViewProps {
@@ -22,6 +22,28 @@ interface ProjectFormState {
   stackText: string;
 }
 
+interface AnalyticsData {
+  summary: {
+    totalViews: number;
+    uniqueVisitors: number;
+    todayViews: number;
+  };
+  topReferrers: Array<{ _id: string; count: number }>;
+  topLocations: Array<{ _id: { city: string; country: string }; count: number }>;
+  deviceBreakdown: Array<{ _id: string; count: number }>;
+  recentVisits: Array<{
+    _id: string;
+    sourceLabel: string;
+    city: string;
+    country: string;
+    device: string;
+    browser: string;
+    os: string;
+    path: string;
+    createdAt: string;
+  }>;
+}
+
 const EMPTY_PROJECT: ProjectFormState = {
   name: '',
   category: 'MERN',
@@ -37,9 +59,10 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
   const router = useRouter();
   const [token, setToken] = useState('');
   const [password, setPassword] = useState('');
-  const [tab, setTab] = useState<'projects' | 'profile' | 'messages'>('projects');
+  const [tab, setTab] = useState<'projects' | 'profile' | 'messages' | 'analytics'>('projects');
   const [projects, setProjects] = useState<ProjectItem[]>(initialProjects);
   const [messages, setMessages] = useState<ContactInquiry[]>([]);
+  const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [smtpConfigured, setSmtpConfigured] = useState(false);
   const [toast, setToast] = useState('');
 
@@ -112,8 +135,31 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
     }
   };
 
+  const fetchAnalytics = async (activeToken = token) => {
+    if (!activeToken) return;
+    try {
+      const { data } = await axios.get<{ success: boolean } & AnalyticsData>('/api/analytics', {
+        headers: { Authorization: `Bearer ${activeToken}` },
+      });
+      if (data.success) {
+        setAnalytics({
+          summary: data.summary,
+          topReferrers: data.topReferrers || [],
+          topLocations: data.topLocations || [],
+          deviceBreakdown: data.deviceBreakdown || [],
+          recentVisits: data.recentVisits || [],
+        });
+      }
+    } catch (err) {
+      if ((err as AxiosError).response?.status === 401) handleLogout();
+    }
+  };
+
   useEffect(() => {
-    if (token) fetchMessages(token);
+    if (token) {
+      fetchMessages(token);
+      fetchAnalytics(token);
+    }
   }, [token]);
 
   const handleLogin = async (e: FormEvent) => {
@@ -306,18 +352,20 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
               ['projects', `Projects (${projects.length})`],
               ['profile', 'Profile & Details'],
               ['messages', `Messages (${messages.length})`],
+              ['analytics', 'Analytics'],
             ] as const
           ).map(([key, label]) => (
             <button
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold ${
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${
                 tab === key
                   ? 'bg-indigo-600 text-white'
                   : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
               }`}
             >
+              {key === 'analytics' && <BarChart3 className="w-3.5 h-3.5" />}
               {label}
             </button>
           ))}
@@ -613,6 +661,104 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
               </div>
             ))
           )}
+        </div>
+      )}
+
+      {tab === 'analytics' && (
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold">Visitor Analytics (MongoDB + Vercel Headers)</h2>
+            <button
+              type="button"
+              onClick={() => fetchAnalytics()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold"
+            >
+              <RefreshCw className="w-3.5 h-3.5" /> Refresh
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+              <div className="text-xs text-slate-500">Total Page Views</div>
+              <div className="text-3xl font-extrabold text-indigo-500 mt-1">
+                {analytics?.summary.totalViews ?? 0}
+              </div>
+            </div>
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+              <div className="text-xs text-slate-500">Unique Visitors</div>
+              <div className="text-3xl font-extrabold text-emerald-500 mt-1">
+                {analytics?.summary.uniqueVisitors ?? 0}
+              </div>
+            </div>
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+              <div className="text-xs text-slate-500">Views Today</div>
+              <div className="text-3xl font-extrabold text-amber-500 mt-1">
+                {analytics?.summary.todayViews ?? 0}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Top Sources</h3>
+              {(analytics?.topReferrers || []).map((r) => (
+                <div key={r._id} className="flex justify-between text-sm">
+                  <span>{r._id || 'Direct'}</span>
+                  <span className="font-semibold">{r.count}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Top Locations</h3>
+              {(analytics?.topLocations || []).map((loc, idx) => (
+                <div key={idx} className="flex justify-between text-sm">
+                  <span>
+                    {loc._id.city}, {loc._id.country}
+                  </span>
+                  <span className="font-semibold">{loc.count}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Devices</h3>
+              {(analytics?.deviceBreakdown || []).map((d) => (
+                <div key={d._id} className="flex justify-between text-sm">
+                  <span>{d._id}</span>
+                  <span className="font-semibold">{d.count}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 overflow-x-auto">
+            <h3 className="text-sm font-bold mb-3">Recent Visits</h3>
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
+                  <th className="py-2 pr-3">Time</th>
+                  <th className="py-2 pr-3">Source</th>
+                  <th className="py-2 pr-3">Location</th>
+                  <th className="py-2 pr-3">Device / Browser</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(analytics?.recentVisits || []).map((v) => (
+                  <tr key={v._id} className="border-b border-slate-100 dark:border-slate-800/60">
+                    <td className="py-2 pr-3">{new Date(v.createdAt).toLocaleString()}</td>
+                    <td className="py-2 pr-3 font-medium text-indigo-500">{v.sourceLabel}</td>
+                    <td className="py-2 pr-3">
+                      {v.city}, {v.country}
+                    </td>
+                    <td className="py-2 pr-3">
+                      {v.device} · {v.browser} ({v.os})
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 

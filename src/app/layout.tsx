@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
+import { Analytics } from '@vercel/analytics/next';
 import './globals.css';
 import Navbar from '@/components/Navbar';
+import VisitorTracker from '@/components/VisitorTracker';
 
 export const metadata: Metadata = {
   title: 'Praveen Bankhede — Full-Stack (MERN) & Frontend Engineer',
@@ -23,6 +25,8 @@ export default function RootLayout({
         <footer className="border-t border-slate-200 dark:border-slate-800 py-8 text-center text-xs text-slate-500">
           © 2026 Praveen Bankhede · Built with Next.js (App Router), TypeScript &amp; Tailwind CSS
         </footer>
+        <VisitorTracker />
+        <Analytics />
       </body>
     </html>
   );

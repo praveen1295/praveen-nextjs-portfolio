@@ -1,15 +1,12 @@
-
 import { connectDB } from '../lib/db';
 import Profile from '../models/Profile';
 import Project from '../models/Project';
 import { FALLBACK_PROFILE, FALLBACK_PROJECTS } from '../data/profileData';
 
-
-
 async function seed(): Promise<void> {
   const conn = await connectDB();
   if (!conn) {
-    throw new Error('MONGO_URI is missing in .env');
+    throw new Error('MONGO_URI is missing in .env.local');
   }
 
   await Profile.findOneAndUpdate(
