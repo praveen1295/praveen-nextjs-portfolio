@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import axios, { AxiosError } from 'axios';
 import { useRouter } from 'next/navigation';
-import { BarChart3, Edit3, Lock, LogOut, Mail, Plus, RefreshCw, Save, Send, Trash2 } from 'lucide-react';
+import { BarChart3, Edit3, Loader2, Lock, LogOut, Mail, Plus, RefreshCw, Save, Send, Trash2 } from 'lucide-react';
 import { ContactInquiry, ProfileData, ProjectCategory, ProjectItem } from '@/types/portfolio';
 
 interface AdminViewProps {
@@ -65,6 +65,7 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [smtpConfigured, setSmtpConfigured] = useState(false);
   const [toast, setToast] = useState('');
+  const [loggingIn, setLoggingIn] = useState(false);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [projForm, setProjForm] = useState<ProjectFormState>(EMPTY_PROJECT);
@@ -97,7 +98,7 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
     try {
       const saved = localStorage.getItem('pb_admin_token');
       if (saved) setToken(saved);
-    } catch {}
+    } catch { }
   }, []);
 
   const authHeaders = { headers: { Authorization: `Bearer ${token}` } };
@@ -105,7 +106,7 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
   const handleLogout = () => {
     try {
       localStorage.removeItem('pb_admin_token');
-    } catch {}
+    } catch { }
     setToken('');
     showToast('Logged out');
   };
@@ -164,6 +165,7 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
+    setLoggingIn(true);
     try {
       const { data } = await axios.post<{ success: boolean; token: string; smtpConfigured: boolean }>(
         '/api/admin/login',
@@ -172,7 +174,7 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
       if (data.success && data.token) {
         try {
           localStorage.setItem('pb_admin_token', data.token);
-        } catch {}
+        } catch { }
         setToken(data.token);
         setSmtpConfigured(Boolean(data.smtpConfigured));
         setPassword('');
@@ -180,6 +182,8 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
       }
     } catch (err) {
       showToast((err as AxiosError<{ message?: string }>).response?.data?.message || 'Invalid password');
+    } finally {
+      setLoggingIn(false);
     }
   };
 
@@ -326,9 +330,16 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
             />
             <button
               type="submit"
-              className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white py-2.5 text-sm font-semibold"
+              disabled={loggingIn}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white py-2.5 text-sm font-semibold disabled:opacity-60"
             >
-              Sign In
+              {loggingIn ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" /> Signing In...
+                </>
+              ) : (
+                'Sign In'
+              )}
             </button>
           </form>
         </div>
@@ -359,11 +370,10 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${
-                tab === key
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${tab === key
                   ? 'bg-indigo-600 text-white'
                   : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
-              }`}
+                }`}
             >
               {key === 'analytics' && <BarChart3 className="w-3.5 h-3.5" />}
               {label}
@@ -623,9 +633,8 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
                     <span className="text-xs text-indigo-500">&lt;{m.email}&gt;</span>
                   </div>
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                      m.status === 'REPLIED' ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'
-                    }`}
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${m.status === 'REPLIED' ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'
+                      }`}
                   >
                     {m.status}
                   </span>
