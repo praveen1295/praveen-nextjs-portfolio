@@ -85,9 +85,8 @@ export default function ProjectsView({ projects }: { projects: ProjectItem[] }) 
         <div className="flex flex-wrap gap-2">
           {[
             ['All', 'All'],
-            ['MERN', 'Full-Stack (MERN)'],
-            ['Client', 'Client Projects'],
-            ['Production', 'Production Apps'],
+            ['Software', 'Software & Full-Stack'],
+            ['Automation', 'Industrial Automation & Mechanical'],
           ].map(([key, label]) => (
             <button
               key={key}

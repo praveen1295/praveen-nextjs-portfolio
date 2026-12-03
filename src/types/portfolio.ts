@@ -1,4 +1,4 @@
-export type ProjectCategory = 'MERN' | 'Client' | 'Production';
+export type ProjectCategory = 'Software' | 'Automation';
 
 export interface MetricItem {
   value: string;

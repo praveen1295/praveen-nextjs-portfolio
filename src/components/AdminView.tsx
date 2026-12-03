@@ -20,6 +20,7 @@ interface ProjectFormState {
   summary: string;
   highlightsText: string;
   stackText: string;
+  order: number;
 }
 
 interface AnalyticsData {
@@ -46,13 +47,14 @@ interface AnalyticsData {
 
 const EMPTY_PROJECT: ProjectFormState = {
   name: '',
-  category: 'MERN',
+  category: 'Software',
   badge: 'Full-Stack MERN',
   period: '',
   url: '',
   summary: '',
   highlightsText: '',
   stackText: '',
+  order: 1,
 };
 
 export default function AdminView({ initialProfile, initialProjects }: AdminViewProps) {
@@ -191,13 +193,14 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
     setEditingId(p._id);
     setProjForm({
       name: p.name || '',
-      category: p.category || 'MERN',
+      category: p.category || 'Software',
       badge: p.badge || '',
       period: p.period || '',
       url: p.url || '',
       summary: p.summary || '',
       highlightsText: (p.highlights || []).join('\n'),
       stackText: (p.stack || []).join(', '),
+      order: p.order ?? 1,
     });
   };
 
@@ -212,6 +215,7 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
       summary: projForm.summary,
       highlights: projForm.highlightsText.split('\n').map((s) => s.trim()).filter(Boolean),
       stack: projForm.stackText.split(',').map((s) => s.trim()).filter(Boolean),
+      order: Number(projForm.order) || 1,
     };
 
     try {
@@ -371,8 +375,8 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
               type="button"
               onClick={() => setTab(key)}
               className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${tab === key
-                  ? 'bg-indigo-600 text-white'
-                  : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
+                ? 'bg-indigo-600 text-white'
+                : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
                 }`}
             >
               {key === 'analytics' && <BarChart3 className="w-3.5 h-3.5" />}
@@ -413,9 +417,8 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
                 onChange={(e) => setProjForm({ ...projForm, category: e.target.value as ProjectCategory })}
                 className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
               >
-                <option value="MERN">MERN</option>
-                <option value="Client">Client</option>
-                <option value="Production">Production</option>
+                <option value="Software">Software & Full-Stack</option>
+                <option value="Automation">Industrial Automation & Mechanical</option>
               </select>
               <input
                 type="text"
@@ -441,6 +444,21 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
                 value={projForm.url}
                 onChange={(e) => setProjForm({ ...projForm, url: e.target.value })}
                 className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-500 mb-1">
+                Display Order (1 = Sabse Upar)
+              </label>
+              <input
+                type="number"
+                min={1}
+                required
+                placeholder="Order (e.g. 1, 2, 3)"
+                value={projForm.order}
+                onChange={(e) => setProjForm({ ...projForm, order: Number(e.target.value) })}
+                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
               />
             </div>
             <textarea

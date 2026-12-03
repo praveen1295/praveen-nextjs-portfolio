@@ -18,7 +18,7 @@ const projectSchema = new Schema<IProject>(
   {
     slug: { type: String, required: true, unique: true },
     name: { type: String, required: true, trim: true },
-    category: { type: String, enum: ['MERN', 'Client', 'Production'], required: true },
+    category: { type: String, enum: ['Software', 'Automation'], required: true },
     badge: { type: String, required: true },
     period: { type: String, required: true },
     url: { type: String, default: '' },
