@@ -4,19 +4,25 @@ import Project from '@/models/Project';
 import { FALLBACK_PROFILE, FALLBACK_PROJECTS } from '@/data/profileData';
 import { ProfileData, ProjectItem } from '@/types/portfolio';
 
-export async function getPortfolioData(): Promise<{
+export async function getPortfolioData(options?: { includeHidden?: boolean }): Promise<{
   profile: ProfileData;
   projects: ProjectItem[];
 }> {
+  const includeHidden = options?.includeHidden ?? false;
+  const fallbackList = includeHidden
+    ? FALLBACK_PROJECTS
+    : FALLBACK_PROJECTS.filter((p) => p.isVisible !== false);
+
   try {
     const conn = await connectDB();
     if (!conn) {
-      return { profile: FALLBACK_PROFILE, projects: FALLBACK_PROJECTS };
+      return { profile: FALLBACK_PROFILE, projects: fallbackList };
     }
 
+    const projectFilter = includeHidden ? {} : { isVisible: { $ne: false } };
     const [dbProfile, dbProjects] = await Promise.all([
       Profile.findOne({ key: 'main' }).lean(),
-      Project.find({}).sort({ order: 1, createdAt: -1 }).lean(),
+      Project.find(projectFilter).sort({ order: 1, createdAt: -1 }).lean(),
     ]);
 
     const profile: ProfileData = dbProfile
@@ -25,10 +31,10 @@ export async function getPortfolioData(): Promise<{
     const projects: ProjectItem[] =
       Array.isArray(dbProjects) && dbProjects.length > 0
         ? JSON.parse(JSON.stringify(dbProjects))
-        : FALLBACK_PROJECTS;
+        : fallbackList;
 
     return { profile, projects };
   } catch {
-    return { profile: FALLBACK_PROFILE, projects: FALLBACK_PROJECTS };
+    return { profile: FALLBACK_PROFILE, projects: fallbackList };
   }
 }

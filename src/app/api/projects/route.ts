@@ -6,16 +6,23 @@ import { FALLBACK_PROJECTS } from '@/data/profileData';
 export async function GET(req: NextRequest) {
   try {
     const category = req.nextUrl.searchParams.get('category');
+    const includeHidden = req.nextUrl.searchParams.get('includeHidden') === 'true';
     const conn = await connectDB();
+
     if (!conn) {
-      const list =
-        category && category !== 'All'
-          ? FALLBACK_PROJECTS.filter((p) => p.category === category)
-          : FALLBACK_PROJECTS;
+      let list = includeHidden
+        ? FALLBACK_PROJECTS
+        : FALLBACK_PROJECTS.filter((p) => p.isVisible !== false);
+      if (category && category !== 'All') {
+        list = list.filter((p) => p.category === category);
+      }
       return NextResponse.json({ success: true, projects: list });
     }
 
-    const filter = category && category !== 'All' ? { category } : {};
+    const filter: Record<string, unknown> = {};
+    if (category && category !== 'All') filter.category = category;
+    if (!includeHidden) filter.isVisible = { $ne: false };
+
     const projects = await Project.find(filter).sort({ order: 1, createdAt: -1 });
     return NextResponse.json({ success: true, projects });
   } catch (error) {

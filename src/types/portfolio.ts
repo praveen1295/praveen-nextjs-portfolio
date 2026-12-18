@@ -58,6 +58,7 @@ export interface ProjectItem {
   highlights: string[];
   stack: string[];
   order?: number;
+  isVisible?: boolean;
 }
 
 export interface ContactInquiry {

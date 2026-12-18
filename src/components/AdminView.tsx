@@ -1,10 +1,29 @@
-'use client';
+"use client";
 
-import { FormEvent, useEffect, useState } from 'react';
-import axios, { AxiosError } from 'axios';
-import { useRouter } from 'next/navigation';
-import { BarChart3, Edit3, Loader2, Lock, LogOut, Mail, Plus, RefreshCw, Save, Send, Trash2 } from 'lucide-react';
-import { ContactInquiry, ProfileData, ProjectCategory, ProjectItem } from '@/types/portfolio';
+import { FormEvent, useEffect, useState } from "react";
+import axios, { AxiosError } from "axios";
+import { useRouter } from "next/navigation";
+import {
+  BarChart3,
+  Edit3,
+  Loader2,
+  Lock,
+  LogOut,
+  Mail,
+  Plus,
+  RefreshCw,
+  Save,
+  Send,
+  Trash2,
+  Eye,
+  EyeOff,
+} from "lucide-react";
+import {
+  ContactInquiry,
+  ProfileData,
+  ProjectCategory,
+  ProjectItem,
+} from "@/types/portfolio";
 
 interface AdminViewProps {
   initialProfile: ProfileData;
@@ -30,7 +49,10 @@ interface AnalyticsData {
     todayViews: number;
   };
   topReferrers: Array<{ _id: string; count: number }>;
-  topLocations: Array<{ _id: { city: string; country: string }; count: number }>;
+  topLocations: Array<{
+    _id: { city: string; country: string };
+    count: number;
+  }>;
   deviceBreakdown: Array<{ _id: string; count: number }>;
   recentVisits: Array<{
     _id: string;
@@ -46,75 +68,83 @@ interface AnalyticsData {
 }
 
 const EMPTY_PROJECT: ProjectFormState = {
-  name: '',
-  category: 'Software',
-  badge: 'Full-Stack MERN',
-  period: '',
-  url: '',
-  summary: '',
-  highlightsText: '',
-  stackText: '',
+  name: "",
+  category: "Software",
+  badge: "Full-Stack MERN",
+  period: "",
+  url: "",
+  summary: "",
+  highlightsText: "",
+  stackText: "",
   order: 1,
 };
 
-export default function AdminView({ initialProfile, initialProjects }: AdminViewProps) {
+export default function AdminView({
+  initialProfile,
+  initialProjects,
+}: AdminViewProps) {
   const router = useRouter();
-  const [token, setToken] = useState('');
-  const [password, setPassword] = useState('');
-  const [tab, setTab] = useState<'projects' | 'profile' | 'messages' | 'analytics'>('projects');
+  const [token, setToken] = useState("");
+  const [password, setPassword] = useState("");
+  const [tab, setTab] = useState<
+    "projects" | "profile" | "messages" | "analytics"
+  >("projects");
   const [projects, setProjects] = useState<ProjectItem[]>(initialProjects);
   const [messages, setMessages] = useState<ContactInquiry[]>([]);
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [smtpConfigured, setSmtpConfigured] = useState(false);
-  const [toast, setToast] = useState('');
+  const [toast, setToast] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [projForm, setProjForm] = useState<ProjectFormState>(EMPTY_PROJECT);
 
   const [profForm, setProfForm] = useState({
-    name: initialProfile.name || '',
-    roleTitle: initialProfile.roleTitle || '',
-    availabilityBadge: initialProfile.availabilityBadge || '',
-    location: initialProfile.location || '',
-    summary: initialProfile.summary || '',
-    email: initialProfile.email || '',
-    phone: initialProfile.phone || '',
-    linkedin: initialProfile.linkedin || '',
-    github: initialProfile.github || '',
+    name: initialProfile.name || "",
+    roleTitle: initialProfile.roleTitle || "",
+    availabilityBadge: initialProfile.availabilityBadge || "",
+    location: initialProfile.location || "",
+    summary: initialProfile.summary || "",
+    email: initialProfile.email || "",
+    phone: initialProfile.phone || "",
+    linkedin: initialProfile.linkedin || "",
+    github: initialProfile.github || "",
     skillsJson: JSON.stringify(initialProfile.skills || [], null, 2),
     experiencesJson: JSON.stringify(initialProfile.experiences || [], null, 2),
   });
 
   const [replyTarget, setReplyTarget] = useState<ContactInquiry | null>(null);
-  const [replySubject, setReplySubject] = useState('');
-  const [replyBody, setReplyBody] = useState('');
+  const [replySubject, setReplySubject] = useState("");
+  const [replyBody, setReplyBody] = useState("");
   const [sendingReply, setSendingReply] = useState(false);
 
   const showToast = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(''), 3000);
+    setTimeout(() => setToast(""), 3000);
   };
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem('pb_admin_token');
+      const saved = localStorage.getItem("pb_admin_token");
       if (saved) setToken(saved);
-    } catch { }
+    } catch {}
   }, []);
 
   const authHeaders = { headers: { Authorization: `Bearer ${token}` } };
 
   const handleLogout = () => {
     try {
-      localStorage.removeItem('pb_admin_token');
-    } catch { }
-    setToken('');
-    showToast('Logged out');
+      localStorage.removeItem("pb_admin_token");
+    } catch {}
+    setToken("");
+    showToast("Logged out");
   };
 
   const refreshProjects = async () => {
-    const { data } = await axios.get<{ success: boolean; projects: ProjectItem[] }>('/api/projects');
+    const { data } = await axios.get<{
+      success: boolean;
+      projects: ProjectItem[];
+    }>("/api/projects?includeHidden=true");
     if (data.success) setProjects(data.projects);
     router.refresh();
   };
@@ -126,7 +156,7 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
         success: boolean;
         messages: ContactInquiry[];
         smtpConfigured: boolean;
-      }>('/api/admin/messages', {
+      }>("/api/admin/messages", {
         headers: { Authorization: `Bearer ${activeToken}` },
       });
       if (data.success) {
@@ -141,9 +171,12 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
   const fetchAnalytics = async (activeToken = token) => {
     if (!activeToken) return;
     try {
-      const { data } = await axios.get<{ success: boolean } & AnalyticsData>('/api/analytics', {
-        headers: { Authorization: `Bearer ${activeToken}` },
-      });
+      const { data } = await axios.get<{ success: boolean } & AnalyticsData>(
+        "/api/analytics",
+        {
+          headers: { Authorization: `Bearer ${activeToken}` },
+        },
+      );
       if (data.success) {
         setAnalytics({
           summary: data.summary,
@@ -169,21 +202,25 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
     e.preventDefault();
     setLoggingIn(true);
     try {
-      const { data } = await axios.post<{ success: boolean; token: string; smtpConfigured: boolean }>(
-        '/api/admin/login',
-        { password }
-      );
+      const { data } = await axios.post<{
+        success: boolean;
+        token: string;
+        smtpConfigured: boolean;
+      }>("/api/admin/login", { password });
       if (data.success && data.token) {
         try {
-          localStorage.setItem('pb_admin_token', data.token);
-        } catch { }
+          localStorage.setItem("pb_admin_token", data.token);
+        } catch {}
         setToken(data.token);
         setSmtpConfigured(Boolean(data.smtpConfigured));
-        setPassword('');
-        showToast('Admin logged in');
+        setPassword("");
+        showToast("Admin logged in");
       }
     } catch (err) {
-      showToast((err as AxiosError<{ message?: string }>).response?.data?.message || 'Invalid password');
+      showToast(
+        (err as AxiosError<{ message?: string }>).response?.data?.message ||
+          "Invalid password",
+      );
     } finally {
       setLoggingIn(false);
     }
@@ -192,14 +229,14 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
   const startEditProject = (p: ProjectItem) => {
     setEditingId(p._id);
     setProjForm({
-      name: p.name || '',
-      category: p.category || 'Software',
-      badge: p.badge || '',
-      period: p.period || '',
-      url: p.url || '',
-      summary: p.summary || '',
-      highlightsText: (p.highlights || []).join('\n'),
-      stackText: (p.stack || []).join(', '),
+      name: p.name || "",
+      category: p.category || "Software",
+      badge: p.badge || "",
+      period: p.period || "",
+      url: p.url || "",
+      summary: p.summary || "",
+      highlightsText: (p.highlights || []).join("\n"),
+      stackText: (p.stack || []).join(", "),
       order: p.order ?? 1,
     });
   };
@@ -213,34 +250,72 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
       period: projForm.period,
       url: projForm.url,
       summary: projForm.summary,
-      highlights: projForm.highlightsText.split('\n').map((s) => s.trim()).filter(Boolean),
-      stack: projForm.stackText.split(',').map((s) => s.trim()).filter(Boolean),
+      highlights: projForm.highlightsText
+        .split("\n")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      stack: projForm.stackText
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
       order: Number(projForm.order) || 1,
     };
 
     try {
       if (editingId) {
-        await axios.put(`/api/admin/projects/${editingId}`, payload, authHeaders);
-        showToast('Project updated');
+        await axios.put(
+          `/api/admin/projects/${editingId}`,
+          payload,
+          authHeaders,
+        );
+        showToast("Project updated");
       } else {
-        await axios.post('/api/admin/projects', payload, authHeaders);
-        showToast('Project added');
+        await axios.post("/api/admin/projects", payload, authHeaders);
+        showToast("Project added");
       }
       setEditingId(null);
       setProjForm(EMPTY_PROJECT);
       await refreshProjects();
     } catch (err) {
-      showToast((err as AxiosError<{ message?: string }>).response?.data?.message || 'Failed to save project');
+      showToast(
+        (err as AxiosError<{ message?: string }>).response?.data?.message ||
+          "Failed to save project",
+      );
+    }
+  };
+
+  const handleToggleVisibility = async (p: ProjectItem) => {
+    const nextVisible = p.isVisible === false;
+    try {
+      await axios.put(
+        `/api/admin/projects/${p._id}`,
+        { isVisible: nextVisible },
+        authHeaders,
+      );
+      showToast(
+        nextVisible
+          ? "Project visible on portfolio"
+          : "Project hidden from portfolio",
+      );
+      await refreshProjects();
+    } catch (err) {
+      showToast(
+        (err as AxiosError<{ message?: string }>).response?.data?.message ||
+          "Visibility update failed",
+      );
     }
   };
 
   const handleDeleteProject = async (id: string) => {
     try {
       await axios.delete(`/api/admin/projects/${id}`, authHeaders);
-      showToast('Project deleted');
+      showToast("Project deleted");
       await refreshProjects();
     } catch (err) {
-      showToast((err as AxiosError<{ message?: string }>).response?.data?.message || 'Delete failed');
+      showToast(
+        (err as AxiosError<{ message?: string }>).response?.data?.message ||
+          "Delete failed",
+      );
     }
   };
 
@@ -251,7 +326,7 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
       const parsedExp = JSON.parse(profForm.experiencesJson);
 
       await axios.put(
-        '/api/admin/profile',
+        "/api/admin/profile",
         {
           name: profForm.name,
           roleTitle: profForm.roleTitle,
@@ -265,19 +340,25 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
           skills: parsedSkills,
           experiences: parsedExp,
         },
-        authHeaders
+        authHeaders,
       );
-      showToast('Profile & details updated');
+      showToast("Profile & details updated");
       router.refresh();
     } catch (err) {
-      showToast((err as Error).message.includes('JSON') ? 'Invalid JSON in Skills or Experience' : 'Failed to update profile');
+      showToast(
+        (err as Error).message.includes("JSON")
+          ? "Invalid JSON in Skills or Experience"
+          : "Failed to update profile",
+      );
     }
   };
 
   const openReplyModal = (msg: ContactInquiry) => {
     setReplyTarget(msg);
     setReplySubject(`Re: Portfolio Inquiry from ${msg.name}`);
-    setReplyBody(`Hi ${msg.name},\n\nThank you for reaching out!\n\nBest regards,\n${profForm.name}`);
+    setReplyBody(
+      `Hi ${msg.name},\n\nThank you for reaching out!\n\nBest regards,\n${profForm.name}`,
+    );
   };
 
   const handleSendReply = async (e: FormEvent) => {
@@ -285,16 +366,26 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
     if (!replyTarget) return;
     setSendingReply(true);
     try {
-      const { data } = await axios.post<{ success: boolean; emailSent: boolean }>(
+      const { data } = await axios.post<{
+        success: boolean;
+        emailSent: boolean;
+      }>(
         `/api/admin/messages/${replyTarget._id}/reply`,
         { subject: replySubject, body: replyBody },
-        authHeaders
+        authHeaders,
       );
-      showToast(data.emailSent ? `Email sent to ${replyTarget.email}` : 'Reply saved (SMTP not configured)');
+      showToast(
+        data.emailSent
+          ? `Email sent to ${replyTarget.email}`
+          : "Reply saved (SMTP not configured)",
+      );
       setReplyTarget(null);
       fetchMessages();
     } catch (err) {
-      showToast((err as AxiosError<{ message?: string }>).response?.data?.message || 'Failed to send reply');
+      showToast(
+        (err as AxiosError<{ message?: string }>).response?.data?.message ||
+          "Failed to send reply",
+      );
     } finally {
       setSendingReply(false);
     }
@@ -303,10 +394,10 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
   const handleDeleteMessage = async (id: string) => {
     try {
       await axios.delete(`/api/admin/messages/${id}`, authHeaders);
-      showToast('Message deleted');
+      showToast("Message deleted");
       fetchMessages();
     } catch {
-      showToast('Failed to delete message');
+      showToast("Failed to delete message");
     }
   };
 
@@ -342,7 +433,7 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
                   <Loader2 className="w-4 h-4 animate-spin" /> Signing In...
                 </>
               ) : (
-                'Sign In'
+                "Sign In"
               )}
             </button>
           </form>
@@ -364,22 +455,23 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
         <div className="flex flex-wrap items-center gap-2">
           {(
             [
-              ['projects', `Projects (${projects.length})`],
-              ['profile', 'Profile & Details'],
-              ['messages', `Messages (${messages.length})`],
-              ['analytics', 'Analytics'],
+              ["projects", `Projects (${projects.length})`],
+              ["profile", "Profile & Details"],
+              ["messages", `Messages (${messages.length})`],
+              ["analytics", "Analytics"],
             ] as const
           ).map(([key, label]) => (
             <button
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${tab === key
-                ? 'bg-indigo-600 text-white'
-                : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
-                }`}
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${
+                tab === key
+                  ? "bg-indigo-600 text-white"
+                  : "border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+              }`}
             >
-              {key === 'analytics' && <BarChart3 className="w-3.5 h-3.5" />}
+              {key === "analytics" && <BarChart3 className="w-3.5 h-3.5" />}
               {label}
             </button>
           ))}
@@ -393,7 +485,7 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
         </div>
       </div>
 
-      {tab === 'projects' && (
+      {tab === "projects" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <form
             onSubmit={handleSaveProject}
@@ -401,31 +493,42 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
           >
             <h2 className="text-base font-bold flex items-center gap-2">
               <Plus className="w-4 h-4 text-indigo-500" />
-              {editingId ? 'Edit Project' : 'Add New Project'}
+              {editingId ? "Edit Project" : "Add New Project"}
             </h2>
             <input
               type="text"
               required
               placeholder="Project Name"
               value={projForm.name}
-              onChange={(e) => setProjForm({ ...projForm, name: e.target.value })}
+              onChange={(e) =>
+                setProjForm({ ...projForm, name: e.target.value })
+              }
               className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
             />
             <div className="grid grid-cols-2 gap-3">
               <select
                 value={projForm.category}
-                onChange={(e) => setProjForm({ ...projForm, category: e.target.value as ProjectCategory })}
+                onChange={(e) =>
+                  setProjForm({
+                    ...projForm,
+                    category: e.target.value as ProjectCategory,
+                  })
+                }
                 className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
               >
                 <option value="Software">Software & Full-Stack</option>
-                <option value="Automation">Industrial Automation & Mechanical</option>
+                <option value="Automation">
+                  Industrial Automation & Mechanical
+                </option>
               </select>
               <input
                 type="text"
                 required
                 placeholder="Badge"
                 value={projForm.badge}
-                onChange={(e) => setProjForm({ ...projForm, badge: e.target.value })}
+                onChange={(e) =>
+                  setProjForm({ ...projForm, badge: e.target.value })
+                }
                 className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
               />
             </div>
@@ -435,14 +538,18 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
                 required
                 placeholder="Period"
                 value={projForm.period}
-                onChange={(e) => setProjForm({ ...projForm, period: e.target.value })}
+                onChange={(e) =>
+                  setProjForm({ ...projForm, period: e.target.value })
+                }
                 className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
               />
               <input
                 type="url"
                 placeholder="Live URL (optional)"
                 value={projForm.url}
-                onChange={(e) => setProjForm({ ...projForm, url: e.target.value })}
+                onChange={(e) =>
+                  setProjForm({ ...projForm, url: e.target.value })
+                }
                 className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
               />
             </div>
@@ -457,7 +564,9 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
                 required
                 placeholder="Order (e.g. 1, 2, 3)"
                 value={projForm.order}
-                onChange={(e) => setProjForm({ ...projForm, order: Number(e.target.value) })}
+                onChange={(e) =>
+                  setProjForm({ ...projForm, order: Number(e.target.value) })
+                }
                 className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
               />
             </div>
@@ -466,21 +575,27 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
               required
               placeholder="Project summary..."
               value={projForm.summary}
-              onChange={(e) => setProjForm({ ...projForm, summary: e.target.value })}
+              onChange={(e) =>
+                setProjForm({ ...projForm, summary: e.target.value })
+              }
               className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
             />
             <textarea
               rows={3}
               placeholder="Highlights (one per line)"
               value={projForm.highlightsText}
-              onChange={(e) => setProjForm({ ...projForm, highlightsText: e.target.value })}
+              onChange={(e) =>
+                setProjForm({ ...projForm, highlightsText: e.target.value })
+              }
               className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
             />
             <input
               type="text"
               placeholder="Tech stack (comma separated)"
               value={projForm.stackText}
-              onChange={(e) => setProjForm({ ...projForm, stackText: e.target.value })}
+              onChange={(e) =>
+                setProjForm({ ...projForm, stackText: e.target.value })
+              }
               className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
             />
             <div className="flex gap-2">
@@ -488,7 +603,8 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
                 type="submit"
                 className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 text-sm font-semibold"
               >
-                <Save className="w-4 h-4" /> {editingId ? 'Update Project' : 'Add Project'}
+                <Save className="w-4 h-4" />{" "}
+                {editingId ? "Update Project" : "Add Project"}
               </button>
               {editingId && (
                 <button
@@ -521,6 +637,26 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
+                    title={
+                      p.isVisible === false
+                        ? "Show on portfolio"
+                        : "Hide from portfolio"
+                    }
+                    onClick={() => handleToggleVisibility(p)}
+                    className={`rounded-lg border border-slate-200 dark:border-slate-700 p-2 ${
+                      p.isVisible === false
+                        ? "text-amber-500 hover:text-emerald-500"
+                        : "hover:text-amber-500"
+                    }`}
+                  >
+                    {p.isVisible === false ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => startEditProject(p)}
                     className="rounded-lg border border-slate-200 dark:border-slate-700 p-2 hover:text-indigo-500"
                   >
@@ -540,53 +676,67 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
         </div>
       )}
 
-      {tab === 'profile' && (
+      {tab === "profile" && (
         <form
           onSubmit={handleSaveProfile}
           className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4"
         >
-          <h2 className="text-base font-bold">Edit Portfolio Profile &amp; Resume Details</h2>
+          <h2 className="text-base font-bold">
+            Edit Portfolio Profile &amp; Resume Details
+          </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <input
               type="text"
               placeholder="Full Name"
               value={profForm.name}
-              onChange={(e) => setProfForm({ ...profForm, name: e.target.value })}
+              onChange={(e) =>
+                setProfForm({ ...profForm, name: e.target.value })
+              }
               className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
             />
             <input
               type="text"
               placeholder="Role Title"
               value={profForm.roleTitle}
-              onChange={(e) => setProfForm({ ...profForm, roleTitle: e.target.value })}
+              onChange={(e) =>
+                setProfForm({ ...profForm, roleTitle: e.target.value })
+              }
               className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
             />
             <input
               type="text"
               placeholder="Availability Badge"
               value={profForm.availabilityBadge}
-              onChange={(e) => setProfForm({ ...profForm, availabilityBadge: e.target.value })}
+              onChange={(e) =>
+                setProfForm({ ...profForm, availabilityBadge: e.target.value })
+              }
               className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
             />
             <input
               type="text"
               placeholder="Location"
               value={profForm.location}
-              onChange={(e) => setProfForm({ ...profForm, location: e.target.value })}
+              onChange={(e) =>
+                setProfForm({ ...profForm, location: e.target.value })
+              }
               className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
             />
             <input
               type="email"
               placeholder="Email"
               value={profForm.email}
-              onChange={(e) => setProfForm({ ...profForm, email: e.target.value })}
+              onChange={(e) =>
+                setProfForm({ ...profForm, email: e.target.value })
+              }
               className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
             />
             <input
               type="text"
               placeholder="Phone"
               value={profForm.phone}
-              onChange={(e) => setProfForm({ ...profForm, phone: e.target.value })}
+              onChange={(e) =>
+                setProfForm({ ...profForm, phone: e.target.value })
+              }
               className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
             />
           </div>
@@ -594,25 +744,35 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
             rows={3}
             placeholder="Professional Summary"
             value={profForm.summary}
-            onChange={(e) => setProfForm({ ...profForm, summary: e.target.value })}
+            onChange={(e) =>
+              setProfForm({ ...profForm, summary: e.target.value })
+            }
             className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
           />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1">Skills (JSON)</label>
+              <label className="block text-xs font-semibold text-slate-500 mb-1">
+                Skills (JSON)
+              </label>
               <textarea
                 rows={8}
                 value={profForm.skillsJson}
-                onChange={(e) => setProfForm({ ...profForm, skillsJson: e.target.value })}
+                onChange={(e) =>
+                  setProfForm({ ...profForm, skillsJson: e.target.value })
+                }
                 className="w-full font-mono text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1">Experiences (JSON)</label>
+              <label className="block text-xs font-semibold text-slate-500 mb-1">
+                Experiences (JSON)
+              </label>
               <textarea
                 rows={8}
                 value={profForm.experiencesJson}
-                onChange={(e) => setProfForm({ ...profForm, experiencesJson: e.target.value })}
+                onChange={(e) =>
+                  setProfForm({ ...profForm, experiencesJson: e.target.value })
+                }
                 className="w-full font-mono text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3"
               />
             </div>
@@ -626,12 +786,16 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
         </form>
       )}
 
-      {tab === 'messages' && (
+      {tab === "messages" && (
         <div className="space-y-4">
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-xs text-slate-500">
-            Email Reply Engine:{' '}
-            <strong className={smtpConfigured ? 'text-emerald-500' : 'text-amber-500'}>
-              {smtpConfigured ? 'SMTP Active (Nodemailer)' : 'SMTP Not Configured (Replies saved to DB)'}
+            Email Reply Engine:{" "}
+            <strong
+              className={smtpConfigured ? "text-emerald-500" : "text-amber-500"}
+            >
+              {smtpConfigured
+                ? "SMTP Active (Nodemailer)"
+                : "SMTP Not Configured (Replies saved to DB)"}
             </strong>
           </div>
 
@@ -647,18 +811,25 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <span className="font-bold">{m.name}</span>{' '}
-                    <span className="text-xs text-indigo-500">&lt;{m.email}&gt;</span>
+                    <span className="font-bold">{m.name}</span>{" "}
+                    <span className="text-xs text-indigo-500">
+                      &lt;{m.email}&gt;
+                    </span>
                   </div>
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${m.status === 'REPLIED' ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'
-                      }`}
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                      m.status === "REPLIED"
+                        ? "bg-emerald-500/15 text-emerald-500"
+                        : "bg-amber-500/15 text-amber-500"
+                    }`}
                   >
                     {m.status}
                   </span>
                 </div>
-                <p className="text-sm text-slate-700 dark:text-slate-300">{m.message}</p>
-                {m.status === 'REPLIED' && m.replyBody && (
+                <p className="text-sm text-slate-700 dark:text-slate-300">
+                  {m.message}
+                </p>
+                {m.status === "REPLIED" && m.replyBody && (
                   <div className="rounded-lg bg-slate-50 dark:bg-slate-800/70 p-3 text-xs border-l-2 border-emerald-500">
                     <strong>Replied ({m.replySubject}):</strong> {m.replyBody}
                   </div>
@@ -672,7 +843,7 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
                     <Send className="w-3.5 h-3.5" /> Reply via Email
                   </button>
                   <a
-                    href={`mailto:${m.email}?subject=${encodeURIComponent('Re: Portfolio Inquiry')}`}
+                    href={`mailto:${m.email}?subject=${encodeURIComponent("Re: Portfolio Inquiry")}`}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold"
                   >
                     <Mail className="w-3.5 h-3.5" /> Open Mail App
@@ -691,10 +862,12 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
         </div>
       )}
 
-      {tab === 'analytics' && (
+      {tab === "analytics" && (
         <div className="space-y-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold">Visitor Analytics (MongoDB + Vercel Headers)</h2>
+            <h2 className="text-base font-bold">
+              Visitor Analytics (MongoDB + Vercel Headers)
+            </h2>
             <button
               type="button"
               onClick={() => fetchAnalytics()}
@@ -727,17 +900,21 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Top Sources</h3>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Top Sources
+              </h3>
               {(analytics?.topReferrers || []).map((r) => (
                 <div key={r._id} className="flex justify-between text-sm">
-                  <span>{r._id || 'Direct'}</span>
+                  <span>{r._id || "Direct"}</span>
                   <span className="font-semibold">{r.count}</span>
                 </div>
               ))}
             </div>
 
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Top Locations</h3>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Top Locations
+              </h3>
               {(analytics?.topLocations || []).map((loc, idx) => (
                 <div key={idx} className="flex justify-between text-sm">
                   <span>
@@ -749,7 +926,9 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
             </div>
 
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Devices</h3>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Devices
+              </h3>
               {(analytics?.deviceBreakdown || []).map((d) => (
                 <div key={d._id} className="flex justify-between text-sm">
                   <span>{d._id}</span>
@@ -772,9 +951,16 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
               </thead>
               <tbody>
                 {(analytics?.recentVisits || []).map((v) => (
-                  <tr key={v._id} className="border-b border-slate-100 dark:border-slate-800/60">
-                    <td className="py-2 pr-3">{new Date(v.createdAt).toLocaleString()}</td>
-                    <td className="py-2 pr-3 font-medium text-indigo-500">{v.sourceLabel}</td>
+                  <tr
+                    key={v._id}
+                    className="border-b border-slate-100 dark:border-slate-800/60"
+                  >
+                    <td className="py-2 pr-3">
+                      {new Date(v.createdAt).toLocaleString()}
+                    </td>
+                    <td className="py-2 pr-3 font-medium text-indigo-500">
+                      {v.sourceLabel}
+                    </td>
                     <td className="py-2 pr-3">
                       {v.city}, {v.country}
                     </td>
@@ -831,7 +1017,8 @@ export default function AdminView({ initialProfile, initialProjects }: AdminView
                 disabled={sendingReply}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 text-sm font-semibold disabled:opacity-60"
               >
-                <Send className="w-4 h-4" /> {sendingReply ? 'Sending...' : 'Send Email Reply'}
+                <Send className="w-4 h-4" />{" "}
+                {sendingReply ? "Sending..." : "Send Email Reply"}
               </button>
             </div>
           </form>
